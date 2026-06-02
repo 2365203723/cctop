@@ -1,0 +1,40 @@
+name: Release
+
+# 打 tag(如 v0.1.0)时构建并发布到 PyPI。
+# 采用 PyPI Trusted Publishing(OIDC),无需在仓库存 API token:
+#   1. 在 https://pypi.org 注册项目 cctop
+#   2. 项目 -> Publishing -> 添加 GitHub 发布者(owner/repo、workflow=release.yml、environment=pypi)
+#   3. git tag v0.1.0 && git push --tags
+# 在配置好之前,这个 workflow 不会被触发(仅 tag push 触发)。
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip build
+      - run: python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write   # Trusted Publishing 需要
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
